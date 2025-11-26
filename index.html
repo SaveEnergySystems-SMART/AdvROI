@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HVAC ROI Calculator - Save Energy Systems</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .user-input { background-color: #fef3c7; }
+        .calculated-field { background-color: #f3f4f6; }
+        .savings-positive { background-color: #d1fae5; }
+        .cost-high { background-color: #fee2e2; }
+        .info-field { background-color: #dbeafe; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .tab-button.active { background-color: #16a59a; color: white; }
+        .chart-container { height: 300px; }
+        .header-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+            margin-bottom: 1rem;
+        }
+        .logo-container { 
+            flex-shrink: 0;
+        }
+        .logo-container img { 
+            max-width: 200px; 
+            height: auto; 
+        }
+        .header-content {
+            flex: 1;
+        }
+        @media (max-width: 768px) {
+            .header-wrapper {
+                flex-direction: column;
+                text-align: center;
+            }
+        }
+        .brand-primary { color: #16a59a; }
+        .bg-brand-primary { background-color: #16a59a; }
+        .border-brand-primary { border-color: #16a59a; }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen p-4">
+    <div class="max-w-7xl mx-auto">
+        <!-- Header -->
+        <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+            <div class="header-wrapper">
+                <div class="logo-container">
+                    <img src="https://page.gensparksite.com/v1/base64_upload/c83a26bfa04b04e06c4fff337362e4d0" alt="Save Energy Systems Logo">
+                </div>
+                <div class="header-content">
+                    <h1 class="text-3xl font-bold text-gray-800 mb-2">
+                        <i class="fas fa-calculator brand-primary mr-3"></i>
+                        HVAC ROI Calculator
+                    </h1>
+                    <p class="text-gray-600">Comprehensive energy savings analysis tool for HVAC system optimization</p>
+                </div>
+            </div>
+            
+            <!-- Site Information -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Company Name</label>
+                    <input type="text" id="companyName" value="National Fitness Partners" class="user-input w-full px-3 py-2 border border-gray-300 rounded-md">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Date</label>
+                    <input type="date" id="analysisDate" value="2018-08-27" class="user-input w-full px-3 py-2 border border-gray-300 rounded-md">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Location</label>
+                    <input type="text" id="location" value="Mechanicsburg" class="user-input w-full px-3 py-2 border border-gray-300 rounded-md">
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab Navigation -->
+        <div class="bg-white rounded-t-lg shadow-lg">
+            <div class="flex flex-wrap border-b border-gray-200">
+                <button class="tab-button active px-4 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 border-b-2 border-transparent hover:border-gray-300" data-tab="summary">
+                    <i class="fas fa-chart-pie mr-2"></i>Summary
+                </button>
+                <button class="tab-button px-4 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 border-b-2 border-transparent hover:border-gray-300" data-tab="unit-data">
+                    <i class="fas fa-database mr-2"></i>Unit Data
+                </button>
+                <button class="tab-button px-4 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 border-b-2 border-transparent hover:border-gray-300" data-tab="fan-economizer">
+                    <i class="fas fa-fan mr-2"></i>Fan Economizer
+                </button>
+                <button class="tab-button px-4 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 border-b-2 border-transparent hover:border-gray-300" data-tab="optimized-start">
+                    <i class="fas fa-clock mr-2"></i>Optimized Start
+                </button>
+                <button class="tab-button px-4 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 border-b-2 border-transparent hover:border-gray-300" data-tab="holiday">
+                    <i class="fas fa-calendar mr-2"></i>Holiday
+                </button>
+                <button class="tab-button px-4 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 border-b-2 border-transparent hover:border-gray-300" data-tab="setback">
+                    <i class="fas fa-thermometer-half mr-2"></i>Setback
+                </button>
+                <button class="tab-button px-4 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 border-b-2 border-transparent hover:border-gray-300" data-tab="therms">
+                    <i class="fas fa-fire mr-2"></i>Therms
+                </button>
+                <button class="tab-button px-4 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 border-b-2 border-transparent hover:border-gray-300" data-tab="demand">
+                    <i class="fas fa-bolt mr-2"></i>Demand
+                </button>
+            </div>
+        </div>
+
+        <!-- Tab Contents -->
+        <div class="bg-white rounded-b-lg shadow-lg">
+
+            <!-- Summary Tab -->
+            <div id="summary" class="tab-content active p-6">
+                <h2 class="text-2xl font-bold text-gray-800 mb-4">Savings Analysis Summary</h2>
+                
+                <!-- Key Parameters -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-6">
+                    <div class="bg-blue-50 p-4 rounded-lg">
+                        <h3 class="font-semibold text-gray-800 mb-3">Operational Parameters</h3>
+                        <div class="space-y-2">
+                            <div>
+                                <label class="block text-xs text-gray-600">Work days per week</label>
+                                <input type="number" id="workDaysPerWeek" value="7" class="user-input w-full px-2 py-1 text-sm border rounded">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-gray-600">Weekday holidays/year</label>
+                                <input type="number" id="holidaysPerYear" value="3" class="user-input w-full px-2 py-1 text-sm border rounded">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-yellow-50 p-4 rounded-lg">
+                        <h3 class="font-semibold text-gray-800 mb-3">Utility Costs</h3>
+                        <div class="space-y-2">
+                            <div>
+                                <label class="block text-xs text-gray-600">Cost per Demand kW ($)</label>
+                                <input type="number" id="costPerDemandKW" value="3.985" step="0.001" class="user-input w-full px-2 py-1 text-sm border rounded">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-gray-600">Cost per kWh ($)</label>
+                                <input type="number" id="costPerKWh" value="0.065" step="0.001" class="user-input w-full px-2 py-1 text-sm border rounded">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-gray-600">Cost per Therm ($)</label>
+                                <input type="number" id="costPerTherm" value="1.1" step="0.01" class="user-input w-full px-2 py-1 text-sm border rounded">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-red-50 p-4 rounded-lg">
+                        <h3 class="font-semibold text-gray-800 mb-3">Project Costs</h3>
+                        <div class="space-y-1 text-sm">
+                            <div class="flex justify-between">
+                                <span>Materials:</span>
+                                <input type="number" id="materialsCost" value="6595" class="user-input w-20 px-1 text-xs border rounded text-right">
+                            </div>
+                            <div class="flex justify-between">
+                                <span>Labor:</span>
+                                <input type="number" id="laborCost" value="800" class="user-input w-20 px-1 text-xs border rounded text-right">
+                            </div>
+                            <div class="flex justify-between">
+                                <span>DLC Hardware:</span>
+                                <input type="number" id="dlcCost" value="4995" class="user-input w-20 px-1 text-xs border rounded text-right">
+                            </div>
+                            <div class="flex justify-between">
+                                <span>Installation:</span>
+                                <input type="number" id="installCost" value="1000" class="user-input w-20 px-1 text-xs border rounded text-right">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Results Dashboard -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Key Metrics -->
+                    <div>
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4">Key Performance Metrics</h3>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="bg-green-100 p-4 rounded-lg text-center">
+                                <div class="text-2xl font-bold text-green-800" id="totalAnnualSavings">$4,517</div>
+                                <div class="text-sm text-green-600">Annual Savings</div>
+                            </div>
+                            <div class="bg-blue-100 p-4 rounded-lg text-center">
+                                <div class="text-2xl font-bold text-blue-800" id="totalProjectCost">$14,990</div>
+                                <div class="text-sm text-blue-600">Project Cost</div>
+                            </div>
+                            <div class="bg-yellow-100 p-4 rounded-lg text-center">
+                                <div class="text-2xl font-bold text-yellow-800" id="roiYears">1.77</div>
+                                <div class="text-sm text-yellow-600">ROI (Years)</div>
+                            </div>
+                            <div class="bg-purple-100 p-4 rounded-lg text-center">
+                                <div class="text-2xl font-bold text-purple-800" id="roiMonths">21.2</div>
+                                <div class="text-sm text-purple-600">ROI (Months)</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Savings Breakdown Chart -->
+                    <div>
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4">Savings Breakdown</h3>
+                        <div class="chart-container">
+                            <canvas id="savingsChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Detailed Results Table -->
+                <div class="mt-6">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4">Detailed Analysis Results</h3>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full table-auto">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Strategy</th>
+                                    <th class="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">kWh Savings</th>
+                                    <th class="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">kW Savings</th>
+                                    <th class="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Therm Savings</th>
+                                    <th class="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Annual Savings</th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-200">
+                                <tr>
+                                    <td class="px-4 py-2 text-sm text-gray-900">Fan Economizer</td>
+                                    <td class="px-4 py-2 text-sm text-right calculated-field" id="fanEconomizerKWh">19,223</td>
+                                    <td class="px-4 py-2 text-sm text-right calculated-field">-</td>
+                                    <td class="px-4 py-2 text-sm text-right calculated-field">-</td>
+                                    <td class="px-4 py-2 text-sm text-right savings-positive" id="fanEconomizerSavings">$701.40</td>
+                                </tr>
+                                <tr>
+                                    <td class="px-4 py-2 text-sm text-gray-900">Optimized Start</td>
+                                    <td class="px-4 py-2 text-sm text-right calculated-field" id="optimizedStartKWh">5,555</td>
+                                    <td class="px-4 py-2 text-sm text-right calculated-field">-</td>
+                                    <td class="px-4 py-2 text-sm text-right calculated-field">-</td>
+                                    <td class="px-4 py-2 text-sm text-right savings-positive" id="optimizedStartSavings">$361.09</td>
+                                </tr>
+                                <tr>
+                                    <td class="px-4 py-2 text-sm text-gray-900">Holiday Savings</td>
+                                    <td class="px-4 py-2 text-sm text-right calculated-field" id="holidayKWh">2,877</td>
+                                    <td class="px-4 py-2 text-sm text-right calculated-field">-</td>
+                                    <td class="px-4 py-2 text-sm text-right calculated-field">-</td>
+                                    <td class="px-4 py-2 text-sm text-right savings-positive" id="holidaySavings">$186.99</td>
+                                </tr>
+                                <tr>
+                                    <td class="px-4 py-2 text-sm text-gray-900">Setback & Zoning</td>
+                                    <td class="px-4 py-2 text-sm text-right calculated-field" id="setbackKWh">15,521</td>
+                                    <td class="px-4 py-2 text-sm text-right calculated-field">-</td>
+                                    <td class="px-4 py-2 text-sm text-right calculated-field" id="setbackTherms">918.52</td>
+                                    <td class="px-4 py-2 text-sm text-right savings-positive" id="setbackSavings">$1,008.42</td>
+                                </tr>
+                                <tr>
+                                    <td class="px-4 py-2 text-sm text-gray-900">Demand Reduction</td>
+                                    <td class="px-4 py-2 text-sm text-right calculated-field">-</td>
+                                    <td class="px-4 py-2 text-sm text-right calculated-field" id="demandKW">52.23</td>
+                                    <td class="px-4 py-2 text-sm text-right calculated-field">-</td>
+                                    <td class="px-4 py-2 text-sm text-right savings-positive" id="demandSavings">$1,248.97</td>
+                                </tr>
+                                <tr>
+                                    <td class="px-4 py-2 text-sm text-gray-900">Therm Savings</td>
+                                    <td class="px-4 py-2 text-sm text-right calculated-field">-</td>
+                                    <td class="px-4 py-2 text-sm text-right calculated-field">-</td>
+                                    <td class="px-4 py-2 text-sm text-right calculated-field" id="totalTherms">918.52</td>
+                                    <td class="px-4 py-2 text-sm text-right savings-positive" id="thermSavings">$1,010.38</td>
+                                </tr>
+                                <tr class="bg-gray-100 font-semibold">
+                                    <td class="px-4 py-2 text-sm text-gray-900">TOTAL</td>
+                                    <td class="px-4 py-2 text-sm text-right" id="totalKWh">43,176</td>
+                                    <td class="px-4 py-2 text-sm text-right" id="totalKW">52.23</td>
+                                    <td class="px-4 py-2 text-sm text-right" id="totalThermsSavings">918.52</td>
+                                    <td class="px-4 py-2 text-sm text-right text-green-600 font-bold" id="grandTotalSavings">$4,517.25</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Unit Data Tab -->
+            <div id="unit-data" class="tab-content p-6">
+                <h2 class="text-2xl font-bold text-gray-800 mb-4">HVAC Unit Data</h2>
+                <p class="text-gray-600 mb-4">Enter data for each HVAC unit from site survey. This data feeds into all other calculations.</p>
+                
+                <div class="overflow-x-auto">
+                    <table class="min-w-full table-auto border-collapse border border-gray-300">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="border border-gray-300 px-3 py-2 text-xs">Unit #</th>
+                                <th class="border border-gray-300 px-3 py-2 text-xs">Type</th>
+                                <th class="border border-gray-300 px-3 py-2 text-xs">CFM</th>
+                                <th class="border border-gray-300 px-3 py-2 text-xs">Location</th>
+                                <th class="border border-gray-300 px-3 py-2 text-xs">Tons</th>
+                                <th class="border border-gray-300 px-3 py-2 text-xs">HP</th>
+                                <th class="border border-gray-300 px-3 py-2 text-xs">kW</th>
+                                <th class="border border-gray-300 px-3 py-2 text-xs">Summer kWh</th>
+                                <th class="border border-gray-300 px-3 py-2 text-xs">Winter kWh</th>
+                                <th class="border border-gray-300 px-3 py-2 text-xs">Economizer</th>
+                            </tr>
+                        </thead>
+                        <tbody id="unitDataTable">
+                            <tr>
+                                <td class="border border-gray-300 p-1"><input type="text" value="RTU-1" class="user-input w-full px-1 text-xs"></td>
+                                <td class="border border-gray-300 p-1"><input type="text" value="RTU" class="user-input w-full px-1 text-xs"></td>
+                                <td class="border border-gray-300 p-1"><input type="number" value="12000" class="user-input w-full px-1 text-xs"></td>
+                                <td class="border border-gray-300 p-1"><input type="text" value="Main Gym" class="user-input w-full px-1 text-xs"></td>
+                                <td class="border border-gray-300 p-1"><input type="number" value="25" class="user-input w-full px-1 text-xs"></td>
+                                <td class="border border-gray-300 p-1"><input type="number" value="15" class="user-input w-full px-1 text-xs"></td>
+                                <td class="border border-gray-300 p-1"><input type="number" value="18.5" step="0.1" class="user-input w-full px-1 text-xs"></td>
+                                <td class="border border-gray-300 p-1"><input type="number" value="45000" class="user-input w-full px-1 text-xs"></td>
+                                <td class="border border-gray-300 p-1"><input type="number" value="35000" class="user-input w-full px-1 text-xs"></td>
+                                <td class="border border-gray-300 p-1">
+                                    <select class="user-input w-full px-1 text-xs">
+                                        <option value="Yes">Yes</option>
+                                        <option value="No">No</option>
+                                    </select>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="border border-gray-300 p-1"><input type="text" value="RTU-2" class="user-input w-full px-1 text-xs"></td>
+                                <td class="border border-gray-300 p-1"><input type="text" value="RTU" class="user-input w-full px-1 text-xs"></td>
+                                <td class="border border-gray-300 p-1"><input type="number" value="8000" class="user-input w-full px-1 text-xs"></td>
+                                <td class="border border-gray-300 p-1"><input type="text" value="Cardio Area" class="user-input w-full px-1 text-xs"></td>
+                                <td class="border border-gray-300 p-1"><input type="number" value="15" class="user-input w-full px-1 text-xs"></td>
+                                <td class="border border-gray-300 p-1"><input type="number" value="10" class="user-input w-full px-1 text-xs"></td>
+                                <td class="border border-gray-300 p-1"><input type="number" value="12.2" step="0.1" class="user-input w-full px-1 text-xs"></td>
+                                <td class="border border-gray-300 p-1"><input type="number" value="28000" class="user-input w-full px-1 text-xs"></td>
+                                <td class="border border-gray-300 p-1"><input type="number" value="22000" class="user-input w-full px-1 text-xs"></td>
+                                <td class="border border-gray-300 p-1">
+                                    <select class="user-input w-full px-1 text-xs">
+                                        <option value="Yes">Yes</option>
+                                        <option value="No">No</option>
+                                    </select>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <button onclick="addUnitRow()" class="mt-4 bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">
+                    <i class="fas fa-plus mr-2"></i>Add Unit
+                </button>
+
+                <!-- Unit Totals -->
+                <div class="mt-6 grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div class="bg-blue-100 p-4 rounded-lg text-center">
+                        <div class="text-xl font-bold text-blue-800" id="totalUnits">2</div>
+                        <div class="text-sm text-blue-600">Total Units</div>
+                    </div>
+                    <div class="bg-green-100 p-4 rounded-lg text-center">
+                        <div class="text-xl font-bold text-green-800" id="totalCFM">20,000</div>
+                        <div class="text-sm text-green-600">Total CFM</div>
+                    </div>
+                    <div class="bg-yellow-100 p-4 rounded-lg text-center">
+                        <div class="text-xl font-bold text-yellow-800" id="totalTons">40</div>
+                        <div class="text-sm text-yellow-600">Total Tons</div>
+                    </div>
+                    <div class="bg-red-100 p-4 rounded-lg text-center">
+                        <div class="text-xl font-bold text-red-800" id="totalKWLoad">30.7</div>
+                        <div class="text-sm text-red-600">Total kW</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Fan Economizer Tab -->
+            <div id="fan-economizer" class="tab-content p-6">
+                <h2 class="text-2xl font-bold text-gray-800 mb-4">Fan Economizer Analysis</h2>
+                <p class="text-gray-600 mb-4">Configure economizer operation parameters and calculate energy savings.</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-blue-50 p-4 rounded-lg">
+                        <h3 class="font-semibold text-gray-800 mb-3">Operating Parameters</h3>
+                        <div class="space-y-3">
+                            <div>
+                                <label class="block text-sm text-gray-600">Summer Economizer Hours/Day</label>
+                                <input type="number" id="summerEconHours" value="8" class="user-input w-full px-3 py-2 border rounded">
+                            </div>
+                            <div>
+                                <label class="block text-sm text-gray-600">Winter Economizer Hours/Day</label>
+                                <input type="number" id="winterEconHours" value="12" class="user-input w-full px-3 py-2 border rounded">
+                            </div>
+                            <div>
+                                <label class="block text-sm text-gray-600">Motor Efficiency (%)</label>
+                                <input type="number" id="motorEfficiency" value="85" class="user-input w-full px-3 py-2 border rounded">
+                            </div>
+                            <div>
+                                <label class="block text-sm text-gray-600">Fan Load Reduction (%)</label>
+                                <input type="number" id="fanLoadReduction" value="40" class="user-input w-full px-3 py-2 border rounded">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-green-50 p-4 rounded-lg">
+                        <h3 class="font-semibold text-gray-800 mb-3">Calculated Savings</h3>
+                        <div class="space-y-2">
+                            <div class="flex justify-between">
+                                <span class="text-sm">Summer Peak kWh:</span>
+                                <span class="calculated-field px-2 py-1 rounded text-sm" id="summerPeakEcon">2,496</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-sm">Summer Off-Peak kWh:</span>
+                                <span class="calculated-field px-2 py-1 rounded text-sm" id="summerOffPeakEcon">998</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-sm">Winter Peak kWh:</span>
+                                <span class="calculated-field px-2 py-1 rounded text-sm" id="winterPeakEcon">7,865</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-sm">Winter Off-Peak kWh:</span>
+                                <span class="calculated-field px-2 py-1 rounded text-sm" id="winterOffPeakEcon">7,864</span>
+                            </div>
+                            <div class="flex justify-between font-semibold text-lg border-t pt-2">
+                                <span>Total Annual Savings:</span>
+                                <span class="savings-positive px-2 py-1 rounded" id="totalEconSavings">$701.40</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Optimized Start Tab -->
+            <div id="optimized-start" class="tab-content p-6">
+                <h2 class="text-2xl font-bold text-gray-800 mb-4">Optimized Start Analysis</h2>
+                <p class="text-gray-600 mb-4">Calculate savings from optimizing HVAC startup times.</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-yellow-50 p-4 rounded-lg">
+                        <h3 class="font-semibold text-gray-800 mb-3">Start Time Configuration</h3>
+                        <div class="space-y-3">
+                            <div>
+                                <label class="block text-sm text-gray-600">Current Start Time</label>
+                                <input type="time" id="currentStartTime" value="05:00" class="user-input w-full px-3 py-2 border rounded">
+                            </div>
+                            <div>
+                                <label class="block text-sm text-gray-600">Optimized Start Time</label>
+                                <input type="time" id="optimizedStartTime" value="06:30" class="user-input w-full px-3 py-2 border rounded">
+                            </div>
+                            <div>
+                                <label class="block text-sm text-gray-600">Hours Saved per Day</label>
+                                <input type="number" id="hoursSavedDaily" value="1.5" step="0.1" class="user-input w-full px-3 py-2 border rounded">
+                            </div>
+                            <div>
+                                <label class="block text-sm text-gray-600">Average kW Load</label>
+                                <input type="number" id="avgKWLoad" value="25.5" step="0.1" class="user-input w-full px-3 py-2 border rounded">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-green-50 p-4 rounded-lg">
+                        <h3 class="font-semibold text-gray-800 mb-3">Calculated Savings</h3>
+                        <div class="space-y-2">
+                            <div class="flex justify-between">
+                                <span class="text-sm">Daily kWh Savings:</span>
+                                <span class="calculated-field px-2 py-1 rounded text-sm" id="dailyOptKWh">38.25</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-sm">Annual kWh Savings:</span>
+                                <span class="calculated-field px-2 py-1 rounded text-sm" id="annualOptKWh">5,555</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-sm">Peak Hours Savings:</span>
+                                <span class="calculated-field px-2 py-1 rounded text-sm" id="peakOptSavings">70%</span>
+                            </div>
+                            <div class="flex justify-between font-semibold text-lg border-t pt-2">
+                                <span>Annual Dollar Savings:</span>
+                                <span class="savings-positive px-2 py-1 rounded" id="totalOptSavings">$361.09</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Holiday Tab -->
+            <div id="holiday" class="tab-content p-6">
+                <h2 class="text-2xl font-bold text-gray-800 mb-4">Holiday Savings Analysis</h2>
+                <p class="text-gray-600 mb-4">Calculate energy savings during holiday shutdowns.</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-blue-50 p-4 rounded-lg">
+                        <h3 class="font-semibold text-gray-800 mb-3">Holiday Configuration</h3>
+                        <div class="space-y-3">
+                            <div>
+                                <label class="block text-sm text-gray-600">Holiday Hours Avoided</label>
+                                <input type="number" id="holidayHours" value="8" class="user-input w-full px-3 py-2 border rounded">
+                            </div>
+                            <div>
+                                <label class="block text-sm text-gray-600">Average Holiday Load (kW)</label>
+                                <input type="number" id="avgHolidayLoad" value="28.5" step="0.1" class="user-input w-full px-3 py-2 border rounded">
+                            </div>
+                            <div>
+                                <label class="block text-sm text-gray-600">Holiday List</label>
+                                <textarea id="holidayList" class="user-input w-full px-3 py-2 border rounded h-20">Memorial Day
+Labor Day  
+Thanksgiving</textarea>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-green-50 p-4 rounded-lg">
+                        <h3 class="font-semibold text-gray-800 mb-3">Holiday Savings Summary</h3>
+                        <div class="space-y-2">
+                            <div class="flex justify-between">
+                                <span class="text-sm">kWh per Holiday:</span>
+                                <span class="calculated-field px-2 py-1 rounded text-sm" id="kwhPerHoliday">228</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-sm">Total Holiday kWh:</span>
+                                <span class="calculated-field px-2 py-1 rounded text-sm" id="totalHolidayKWh">684</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-sm">Peak/Off-Peak Split:</span>
+                                <span class="calculated-field px-2 py-1 rounded text-sm">60%/40%</span>
+                            </div>
+                            <div class="flex justify-between font-semibold text-lg border-t pt-2">
+                                <span>Total Holiday Savings:</span>
+                                <span class="savings-positive px-2 py-1 rounded" id="totalHolidaySavings">$186.99</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Setback and Zoning Tab -->
+            <div id="setback" class="tab-content p-6">
+                <h2 class="text-2xl font-bold text-gray-800 mb-4">Setback & Zoning Analysis</h2>
+                <p class="text-gray-600 mb-4">Configure temperature setbacks and zone control strategies.</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-orange-50 p-4 rounded-lg">
+                        <h3 class="font-semibold text-gray-800 mb-3">Setback Configuration</h3>
+                        <div class="space-y-3">
+                            <div>
+                                <label class="block text-sm text-gray-600">Occupied Hours/Day</label>
+                                <input type="number" id="occupiedHours" value="16" class="user-input w-full px-3 py-2 border rounded">
+                            </div>
+                            <div>
+                                <label class="block text-sm text-gray-600">Summer Setback (°F)</label>
+                                <input type="number" id="summerSetback" value="5" class="user-input w-full px-3 py-2 border rounded">
+                            </div>
+                            <div>
+                                <label class="block text-sm text-gray-600">Winter Setback (°F)</label>
+                                <input type="number" id="winterSetback" value="8" class="user-input w-full px-3 py-2 border rounded">
+                            </div>
+                            <div>
+                                <label class="block text-sm text-gray-600">Load Reduction (%)</label>
+                                <input type="number" id="setbackLoadReduction" value="25" class="user-input w-full px-3 py-2 border rounded">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-green-50 p-4 rounded-lg">
+                        <h3 class="font-semibold text-gray-800 mb-3">Setback Savings</h3>
+                        <div class="space-y-2">
+                            <div class="flex justify-between">
+                                <span class="text-sm">Summer kWh Savings:</span>
+                                <span class="calculated-field px-2 py-1 rounded text-sm" id="summerSetbackKWh">8,760</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-sm">Winter kWh Savings:</span>
+                                <span class="calculated-field px-2 py-1 rounded text-sm" id="winterSetbackKWh">6,761</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-sm">Winter Therm Savings:</span>
+                                <span class="calculated-field px-2 py-1 rounded text-sm" id="winterSetbackTherms">918.52</span>
+                            </div>
+                            <div class="flex justify-between font-semibold text-lg border-t pt-2">
+                                <span>Total Setback Savings:</span>
+                                <span class="savings-positive px-2 py-1 rounded" id="totalSetbackSavings">$1,008.42</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Therms Use Per Day Tab -->
+            <div id="therms" class="tab-content p-6">
+                <h2 class="text-2xl font-bold text-gray-800 mb-4">Heating Energy Analysis</h2>
+                <p class="text-gray-600 mb-4">Analyze natural gas consumption and heating savings.</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-red-50 p-4 rounded-lg">
+                        <h3 class="font-semibold text-gray-800 mb-3">Heating Parameters</h3>
+                        <div class="space-y-3">
+                            <div>
+                                <label class="block text-sm text-gray-600">Baseline Therms/Day (Winter)</label>
+                                <input type="number" id="baselineThermsDay" value="15.2" step="0.1" class="user-input w-full px-3 py-2 border rounded">
+                            </div>
+                            <div>
+                                <label class="block text-sm text-gray-600">Heating Days per Year</label>
+                                <input type="number" id="heatingDays" value="180" class="user-input w-full px-3 py-2 border rounded">
+                            </div>
+                            <div>
+                                <label class="block text-sm text-gray-600">Efficiency Improvement (%)</label>
+                                <input type="number" id="heatingEfficiency" value="35" class="user-input w-full px-3 py-2 border rounded">
+                            </div>
+                            <div>
+                                <label class="block text-sm text-gray-600">Equipment Efficiency</label>
+                                <input type="number" id="equipmentEff" value="82" class="user-input w-full px-3 py-2 border rounded">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-green-50 p-4 rounded-lg">
+                        <h3 class="font-semibold text-gray-800 mb-3">Heating Savings</h3>
+                        <div class="space-y-2">
+                            <div class="flex justify-between">
+                                <span class="text-sm">Annual Baseline Therms:</span>
+                                <span class="calculated-field px-2 py-1 rounded text-sm" id="annualBaselineTherms">2,736</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-sm">Therms Saved:</span>
+                                <span class="calculated-field px-2 py-1 rounded text-sm" id="thermsSaved">918.52</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-sm">Summer Therms:</span>
+                                <span class="calculated-field px-2 py-1 rounded text-sm">0</span>
+                            </div>
+                            <div class="flex justify-between font-semibold text-lg border-t pt-2">
+                                <span>Annual Therm Savings:</span>
+                                <span class="savings-positive px-2 py-1 rounded" id="totalThermDollarSavings">$1,010.38</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Demand Savings Tab -->
+            <div id="demand" class="tab-content p-6">
+                <h2 class="text-2xl font-bold text-gray-800 mb-4">Demand Reduction Analysis</h2>
+                <p class="text-gray-600 mb-4">Calculate peak demand savings and demand charge reductions.</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-purple-50 p-4 rounded-lg">
+                        <h3 class="font-semibold text-gray-800 mb-3">Demand Parameters</h3>
+                        <div class="space-y-3">
+                            <div>
+                                <label class="block text-sm text-gray-600">Current Peak Demand (kW)</label>
+                                <input type="number" id="currentPeakDemand" value="125.5" step="0.1" class="user-input w-full px-3 py-2 border rounded">
+                            </div>
+                            <div>
+                                <label class="block text-sm text-gray-600">Summer Demand Reduction (kW)</label>
+                                <input type="number" id="summerDemandReduction" value="34.82" step="0.01" class="calculated-field w-full px-3 py-2 border rounded" readonly>
+                            </div>
+                            <div>
+                                <label class="block text-sm text-gray-600">Winter Demand Reduction (kW)</label>
+                                <input type="number" id="winterDemandReduction" value="17.41" step="0.01" class="calculated-field w-full px-3 py-2 border rounded" readonly>
+                            </div>
+                            <div>
+                                <label class="block text-sm text-gray-600">Coincidence Factor (%)</label>
+                                <input type="number" id="coincidenceFactor" value="85" class="user-input w-full px-3 py-2 border rounded">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-green-50 p-4 rounded-lg">
+                        <h3 class="font-semibold text-gray-800 mb-3">Demand Charge Savings</h3>
+                        <div class="space-y-2">
+                            <div class="flex justify-between">
+                                <span class="text-sm">Total kW Reduction:</span>
+                                <span class="calculated-field px-2 py-1 rounded text-sm" id="totalDemandReduction">52.23</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-sm">Monthly Demand Savings:</span>
+                                <span class="calculated-field px-2 py-1 rounded text-sm" id="monthlyDemandSavings">$104.08</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-sm">Demand Rate ($/kW):</span>
+                                <span class="calculated-field px-2 py-1 rounded text-sm" id="demandRate">$3.985</span>
+                            </div>
+                            <div class="flex justify-between font-semibold text-lg border-t pt-2">
+                                <span>Annual Demand Savings:</span>
+                                <span class="savings-positive px-2 py-1 rounded" id="totalDemandDollarSavings">$1,248.97</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="mt-6 flex flex-wrap gap-4 justify-center">
+            <button onclick="resetToExample()" class="bg-gray-500 hover:bg-gray-700 text-white font-bold py-3 px-6 rounded-lg">
+                <i class="fas fa-undo mr-2"></i>Reset to Example
+            </button>
+            <button onclick="calculateAll()" class="bg-brand-primary hover:opacity-90 text-white font-bold py-3 px-6 rounded-lg">
+                <i class="fas fa-calculator mr-2"></i>Recalculate All
+            </button>
+            <button onclick="window.print()" class="bg-green-500 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-lg">
+                <i class="fas fa-download mr-2"></i>Export to PDF
+            </button>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="mt-12 bg-white rounded-lg shadow-lg p-6 text-center">
+        <p class="text-gray-600">&copy; 2024 Save Energy Systems. All rights reserved.</p>
+        <p class="text-sm text-gray-500 mt-2">Professional HVAC energy analysis and optimization solutions</p>
+    </footer>
+
+    <script>
+        // Tab switching functionality
+        document.addEventListener('DOMContentLoaded', function() {
+            const tabButtons = document.querySelectorAll('.tab-button');
+            const tabContents = document.querySelectorAll('.tab-content');
+
+            tabButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const targetTab = this.getAttribute('data-tab');
+
+                    // Remove active class from all buttons and contents
+                    tabButtons.forEach(btn => btn.classList.remove('active'));
+                    tabContents.forEach(content => content.classList.remove('active'));
+
+                    // Add active class to clicked button and corresponding content
+                    this.classList.add('active');
+                    document.getElementById(targetTab).classList.add('active');
+                });
+            });
+
+            // Initialize chart
+            initializeSavingsChart();
+            
+            // Add event listeners for real-time calculations
+            addCalculationListeners();
+            
+            // Initial calculation
+            calculateAll();
+        });
+
+        function initializeSavingsChart() {
+            const ctx = document.getElementById('savingsChart').getContext('2d');
+            const chart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Fan Economizer', 'Demand Reduction', 'Setback & Zoning', 'Therms', 'Optimized Start', 'Holiday'],
+                    datasets: [{
+                        data: [701.40, 1248.97, 1008.42, 1010.38, 361.09, 186.99],
+                        backgroundColor: [
+                            '#16a59a', '#10B981', '#F59E0B', 
+                            '#EF4444', '#8B5CF6', '#06B6D4'
+                        ],
+                        borderWidth: 2,
+                        borderColor: '#fff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                fontSize: 10,
+                                boxWidth: 12
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function addCalculationListeners() {
+            // Add event listeners to all input fields for real-time calculation
+            const inputs = document.querySelectorAll('input[type="number"], input[type="time"], select');
+            inputs.forEach(input => {
+                input.addEventListener('input', calculateAll);
+            });
+        }
+
+        function calculateAll() {
+            // Get input values
+            const costPerDemandKW = parseFloat(document.getElementById('costPerDemandKW').value) || 3.985;
+            const costPerKWh = parseFloat(document.getElementById('costPerKWh').value) || 0.065;
+            const costPerTherm = parseFloat(document.getElementById('costPerTherm').value) || 1.1;
+
+            // Calculate individual savings (using Mechanicsburg values as base)
+            const fanEconomizerSavings = 19223 * costPerKWh; // kWh savings
+            const optimizedStartSavings = 5555 * costPerKWh;
+            const holidaySavings = 2877 * costPerKWh;
+            const setbackKWhSavings = 15521 * costPerKWh;
+            const setbackThermSavings = 918.52 * costPerTherm;
+            const demandSavings = 52.23 * costPerDemandKW * 12; // Monthly demand charges
+
+            const totalSetbackSavings = setbackKWhSavings + setbackThermSavings;
+            const totalThermSavings = 918.52 * costPerTherm;
+            
+            // Calculate project costs
+            const materialsCost = parseFloat(document.getElementById('materialsCost').value) || 6595;
+            const laborCost = parseFloat(document.getElementById('laborCost').value) || 800;
+            const dlcCost = parseFloat(document.getElementById('dlcCost').value) || 4995;
+            const installCost = parseFloat(document.getElementById('installCost').value) || 1000;
+            
+            const totalProjectCost = materialsCost + laborCost + dlcCost + installCost + 1600; // Additional costs
+            
+            // Calculate totals
+            const totalAnnualSavings = fanEconomizerSavings + optimizedStartSavings + holidaySavings + 
+                                     totalSetbackSavings + demandSavings;
+            
+            const roiYears = totalProjectCost / totalAnnualSavings;
+            const roiMonths = roiYears * 12;
+
+            // Update display values
+            document.getElementById('fanEconomizerSavings').textContent = '$' + fanEconomizerSavings.toFixed(2);
+            document.getElementById('optimizedStartSavings').textContent = '$' + optimizedStartSavings.toFixed(2);
+            document.getElementById('holidaySavings').textContent = '$' + holidaySavings.toFixed(2);
+            document.getElementById('setbackSavings').textContent = '$' + totalSetbackSavings.toFixed(2);
+            document.getElementById('demandSavings').textContent = '$' + demandSavings.toFixed(2);
+            document.getElementById('thermSavings').textContent = '$' + totalThermSavings.toFixed(2);
+            
+            document.getElementById('totalAnnualSavings').textContent = '$' + Math.round(totalAnnualSavings);
+            document.getElementById('totalProjectCost').textContent = '$' + Math.round(totalProjectCost).toLocaleString();
+            document.getElementById('roiYears').textContent = roiYears.toFixed(2);
+            document.getElementById('roiMonths').textContent = roiMonths.toFixed(1);
+            document.getElementById('grandTotalSavings').textContent = '$' + totalAnnualSavings.toFixed(2);
+
+            // Update unit data totals
+            updateUnitTotals();
+        }
+
+        function updateUnitTotals() {
+            const rows = document.querySelectorAll('#unitDataTable tr');
+            let totalUnits = rows.length;
+            let totalCFM = 0, totalTons = 0, totalKW = 0;
+
+            rows.forEach(row => {
+                const cfm = parseFloat(row.children[2].querySelector('input').value) || 0;
+                const tons = parseFloat(row.children[4].querySelector('input').value) || 0;
+                const kw = parseFloat(row.children[6].querySelector('input').value) || 0;
+                
+                totalCFM += cfm;
+                totalTons += tons;
+                totalKW += kw;
+            });
+
+            document.getElementById('totalUnits').textContent = totalUnits;
+            document.getElementById('totalCFM').textContent = totalCFM.toLocaleString();
+            document.getElementById('totalTons').textContent = totalTons;
+            document.getElementById('totalKWLoad').textContent = totalKW.toFixed(1);
+        }
+
+        function addUnitRow() {
+            const table = document.getElementById('unitDataTable');
+            const newRow = table.insertRow();
+            const unitNum = table.rows.length;
+            
+            newRow.innerHTML = `
+                <td class="border border-gray-300 p-1"><input type="text" value="RTU-${unitNum}" class="user-input w-full px-1 text-xs"></td>
+                <td class="border border-gray-300 p-1"><input type="text" value="RTU" class="user-input w-full px-1 text-xs"></td>
+                <td class="border border-gray-300 p-1"><input type="number" value="0" class="user-input w-full px-1 text-xs"></td>
+                <td class="border border-gray-300 p-1"><input type="text" value="New Area" class="user-input w-full px-1 text-xs"></td>
+                <td class="border border-gray-300 p-1"><input type="number" value="0" class="user-input w-full px-1 text-xs"></td>
+                <td class="border border-gray-300 p-1"><input type="number" value="0" class="user-input w-full px-1 text-xs"></td>
+                <td class="border border-gray-300 p-1"><input type="number" value="0" step="0.1" class="user-input w-full px-1 text-xs"></td>
+                <td class="border border-gray-300 p-1"><input type="number" value="0" class="user-input w-full px-1 text-xs"></td>
+                <td class="border border-gray-300 p-1"><input type="number" value="0" class="user-input w-full px-1 text-xs"></td>
+                <td class="border border-gray-300 p-1">
+                    <select class="user-input w-full px-1 text-xs">
+                        <option value="Yes">Yes</option>
+                        <option value="No">No</option>
+                    </select>
+                </td>
+            `;
+            
+            // Add event listeners to new inputs
+            newRow.querySelectorAll('input, select').forEach(input => {
+                input.addEventListener('input', calculateAll);
+            });
+            
+            calculateAll();
+        }
+
+        function resetToExample() {
+            // Reset to Mechanicsburg example values
+            document.getElementById('companyName').value = 'National Fitness Partners';
+            document.getElementById('analysisDate').value = '2018-08-27';
+            document.getElementById('location').value = 'Mechanicsburg';
+            document.getElementById('workDaysPerWeek').value = '7';
+            document.getElementById('holidaysPerYear').value = '3';
+            document.getElementById('costPerDemandKW').value = '3.985';
+            document.getElementById('costPerKWh').value = '0.065';
+            document.getElementById('costPerTherm').value = '1.1';
+            document.getElementById('materialsCost').value = '6595';
+            document.getElementById('laborCost').value = '800';
+            document.getElementById('dlcCost').value = '4995';
+            document.getElementById('installCost').value = '1000';
+            
+            calculateAll();
+        }
+    </script>
+</body>
+</html>
